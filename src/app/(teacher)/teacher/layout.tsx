@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -37,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useState } from 'react';
 
 const navItems = [
   { href: '/teacher/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -46,6 +49,7 @@ const navItems = [
 ];
 
 export default function TeacherLayout({ children }: { children: React.ReactNode }) {
+  const [teacherName, setTeacherName] = useState('Dr. Jane Smith');
   return (
     <SidebarProvider>
       <Sidebar>
@@ -79,7 +83,7 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
                   <AvatarFallback>T</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col items-start text-left">
-                  <span className="text-sm font-medium">Dr. Jane Smith</span>
+                  <span className="text-sm font-medium">{teacherName}</span>
                   <span className="text-xs text-muted-foreground">Teacher</span>
                 </div>
               </Button>
@@ -87,7 +91,7 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">Dr. Jane Smith</p>
+                  <p className="text-sm font-medium leading-none">{teacherName}</p>
                   <p className="text-xs leading-none text-muted-foreground">
                     jane.smith@example.com
                   </p>

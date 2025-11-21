@@ -1,7 +1,8 @@
 export type ProjectStatus = {
   id: string;
-  studentName: string;
-  team: string;
+  projectName: string;
+  type: 'Team' | 'Individual';
+  members: string;
   presentation: boolean;
   assignment: boolean;
   ppt: boolean;
@@ -14,8 +15,9 @@ export type ProjectStatus = {
 export const projectData: ProjectStatus[] = [
   {
     id: '1',
-    studentName: 'Team Alpha',
-    team: 'Alice, Bob',
+    projectName: 'Team Alpha',
+    type: 'Team',
+    members: 'Alice, Bob',
     presentation: true,
     assignment: true,
     ppt: false,
@@ -26,8 +28,9 @@ export const projectData: ProjectStatus[] = [
   },
   {
     id: '2',
-    studentName: 'Team Beta',
-    team: 'Charlie, Diana',
+    projectName: 'Team Beta',
+    type: 'Team',
+    members: 'Charlie, Diana',
     presentation: true,
     assignment: true,
     ppt: true,
@@ -38,8 +41,9 @@ export const projectData: ProjectStatus[] = [
   },
   {
     id: '3',
-    studentName: 'Team Gamma',
-    team: 'Eve, Frank',
+    projectName: 'Eve',
+    type: 'Individual',
+    members: 'Eve',
     presentation: false,
     assignment: true,
     ppt: false,
@@ -50,8 +54,9 @@ export const projectData: ProjectStatus[] = [
   },
     {
     id: '4',
-    studentName: 'Team Delta',
-    team: 'Grace, Heidi',
+    projectName: 'Team Delta',
+    type: 'Team',
+    members: 'Grace, Heidi',
     presentation: true,
     assignment: true,
     ppt: true,
@@ -62,8 +67,9 @@ export const projectData: ProjectStatus[] = [
   },
     {
     id: '5',
-    studentName: 'Team Epsilon',
-    team: 'Ivan, Judy',
+    projectName: 'Team Epsilon',
+    type: 'Team',
+    members: 'Ivan, Judy',
     presentation: true,
     assignment: true,
     ppt: true,
@@ -71,6 +77,19 @@ export const projectData: ProjectStatus[] = [
     projectSubmission: true,
     totalMarks: 40,
     submissionTime: new Date('2023-10-28T09:00:00Z'),
+  },
+  {
+    id: '6',
+    projectName: 'Frank',
+    type: 'Individual',
+    members: 'Frank',
+    presentation: true,
+    assignment: false,
+    ppt: true,
+    report: false,
+    projectSubmission: true,
+    totalMarks: 15,
+    submissionTime: new Date('2023-10-27T11:00:00Z'),
   },
 ];
 

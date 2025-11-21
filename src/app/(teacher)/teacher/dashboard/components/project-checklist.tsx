@@ -24,7 +24,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Search } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
-type Filter = 'all' | 'completed' | 'pending-submission' | 'pending-presentation';
+type Filter = 'all' | 'completed' | 'pending-submission' | 'pending-presentation' | 'team' | 'individual';
 type Sort = 'marks-desc' | 'marks-asc' | 'submission-asc' | 'submission-desc';
 
 export function ProjectChecklist() {
@@ -54,7 +54,7 @@ export function ProjectChecklist() {
 
   const filteredAndSortedData = React.useMemo(() => {
     let filtered = data.filter((item) =>
-      item.studentName.toLowerCase().includes(searchTerm.toLowerCase())
+      item.projectName.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     switch (filter) {
@@ -69,6 +69,12 @@ export function ProjectChecklist() {
         break;
       case 'pending-presentation':
         filtered = filtered.filter((item) => !item.presentation);
+        break;
+      case 'team':
+        filtered = filtered.filter((item) => item.type === 'Team');
+        break;
+      case 'individual':
+        filtered = filtered.filter((item) => item.type === 'Individual');
         break;
     }
 
@@ -102,7 +108,7 @@ export function ProjectChecklist() {
         <Checkbox
           checked={!!item[field]}
           onCheckedChange={(checked) => handleCheckChange(id, field, !!checked)}
-          aria-label={`${field} for ${item.studentName}`}
+          aria-label={`${field} for ${item.projectName}`}
         />
       </TableCell>
     );
@@ -115,7 +121,7 @@ export function ProjectChecklist() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Filter by student/team..."
+              placeholder="Filter by project/student..."
               className="pl-9"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -126,7 +132,9 @@ export function ProjectChecklist() {
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Students</SelectItem>
+              <SelectItem value="all">All Projects</SelectItem>
+              <SelectItem value="team">Teams</SelectItem>
+              <SelectItem value="individual">Individuals</SelectItem>
               <SelectItem value="completed">All Completed</SelectItem>
               <SelectItem value="pending-submission">Pending Submission</SelectItem>
               <SelectItem value="pending-presentation">Pending Presentation</SelectItem>
@@ -148,7 +156,7 @@ export function ProjectChecklist() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Student / Team</TableHead>
+                  <TableHead>Project / Student</TableHead>
                   <TableHead className="text-center">Presentation</TableHead>
                   <TableHead className="text-center">Assignment</TableHead>
                   <TableHead className="text-center">PPT</TableHead>
@@ -161,8 +169,8 @@ export function ProjectChecklist() {
                 {filteredAndSortedData.map((item) => (
                   <TableRow key={item.id} className="hover:bg-muted/50">
                     <TableCell>
-                      <div className="font-medium">{item.studentName}</div>
-                      <div className="text-sm text-muted-foreground">{item.team}</div>
+                      <div className="font-medium">{item.projectName}</div>
+                      <div className="text-sm text-muted-foreground">{item.type === 'Team' ? item.members : 'Individual Project'}</div>
                       {item.submissionTime && (
                          <div className="text-xs text-muted-foreground/80 mt-1">
                             Submitted {formatDistanceToNow(item.submissionTime, { addSuffix: true })}
