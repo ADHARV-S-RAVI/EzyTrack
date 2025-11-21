@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -29,7 +29,6 @@ import {
   Settings,
   LayoutDashboard,
   LogOut,
-  ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,9 +38,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { classes } from '@/lib/data';
+import { useAuth, useUser } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc } from '@/firebase';
 
 const navItems = [
   { href: '/teacher/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -50,19 +51,37 @@ const navItems = [
   { href: '#', icon: Settings, label: 'Settings' },
 ];
 
-export default function TeacherLayout({ children }: { children: React.ReactNode }) {
-  const [teacherName, setTeacherName] = useState('Dr. Jane Smith');
+export default function TeacherLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentClass = searchParams.get('class') || classes[0].id;
+  const { user, loading: userLoading } = useUser();
+  const auth = useAuth();
+  const firestore = useFirestore();
+
+  const userProfileRef = user ? doc(firestore, 'users', user.uid) : null;
+  const { data: userProfile, loading: profileLoading } = useDoc(userProfileRef);
 
   const handleClassChange = (classId: string) => {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(searchParams.toString());
     params.set('class', classId);
     router.replace(`${pathname}?${params.toString()}`);
   };
 
+  const handleLogout = () => {
+    if (auth) {
+      auth.signOut();
+      router.push('/login');
+    }
+  };
+
+  const teacherName = userProfile?.displayName || 'Teacher';
+  const teacherEmail = user?.email || '';
 
   return (
     <SidebarProvider>
@@ -76,10 +95,17 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
               <SidebarMenuItem key={item.label}>
                 <SidebarMenuButton
                   asChild
-                  isActive={item.href.startsWith('/teacher/dashboard')}
-                  tooltip={{ children: item.label, side: 'right', align: 'center' }}
+                  isActive={
+                    pathname.startsWith(item.href) &&
+                    (item.href === '/teacher/dashboard' || pathname === item.href)
+                  }
+                  tooltip={{
+                    children: item.label,
+                    side: 'right',
+                    align: 'center',
+                  }}
                 >
-                  <Link href={item.href}>
+                  <Link href={`${item.href}?${searchParams.toString()}`}>
                     <item.icon />
                     <span>{item.label}</span>
                   </Link>
@@ -91,10 +117,18 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
         <SidebarFooter>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="w-full justify-start gap-2 p-2">
+              <Button
+                variant="ghost"
+                className="w-full justify-start gap-2 p-2"
+              >
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src="https://picsum.photos/seed/user3/200/200" alt="Teacher" />
-                  <AvatarFallback>T</AvatarFallback>
+                  <AvatarImage
+                    src={userProfile?.photoURL}
+                    alt={teacherName}
+                  />
+                  <AvatarFallback>
+                    {teacherName?.charAt(0).toUpperCase()}
+                  </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col items-start text-left">
                   <span className="text-sm font-medium">{teacherName}</span>
@@ -105,14 +139,16 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{teacherName}</p>
+                  <p className="text-sm font-medium leading-none">
+                    {teacherName}
+                  </p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    jane.smith@example.com
+                    {teacherEmail}
                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Log out</span>
               </DropdownMenuItem>
@@ -123,10 +159,10 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
       <SidebarInset>
         <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
           <div className="flex items-center gap-4">
-             <SidebarTrigger className="md:hidden"/>
-             <h1 className="font-headline text-xl font-bold tracking-tight">
-               {classes.find(c => c.id === currentClass)?.name || 'Dashboard'}
-             </h1>
+            <SidebarTrigger className="md:hidden" />
+            <h1 className="font-headline text-xl font-bold tracking-tight">
+              {classes.find((c) => c.id === currentClass)?.name || 'Dashboard'}
+            </h1>
           </div>
           <div className="ml-auto flex items-center gap-4">
             <Select value={currentClass} onValueChange={handleClassChange}>
@@ -134,8 +170,10 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
                 <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
-                {classes.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                {classes.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
