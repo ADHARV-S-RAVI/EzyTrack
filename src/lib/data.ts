@@ -5,101 +5,126 @@ export type ProjectStatus = {
   members: string;
   presentation: boolean;
   assignment: boolean;
-  ppt: boolean;
-  report: boolean;
-  projectSubmission: boolean;
+  pptUrl: string | null;
+  reportUrl: string | null;
+  projectDescription: string;
   totalMarks: number;
   submissionTime: Date | null;
 };
 
-export const projectData: ProjectStatus[] = [
-  {
-    id: '1',
-    projectName: 'Team Alpha',
-    type: 'Team',
-    members: 'Alice, Bob',
-    presentation: true,
-    assignment: true,
-    ppt: false,
-    report: true,
-    projectSubmission: true,
-    totalMarks: 30,
-    submissionTime: new Date('2023-10-26T10:00:00Z'),
-  },
-  {
-    id: '2',
-    projectName: 'Team Beta',
-    type: 'Team',
-    members: 'Charlie, Diana',
-    presentation: true,
-    assignment: true,
-    ppt: true,
-    report: true,
-    projectSubmission: true,
-    totalMarks: 40,
-    submissionTime: new Date('2023-10-25T14:30:00Z'),
-  },
-  {
-    id: '3',
-    projectName: 'Eve',
-    type: 'Individual',
-    members: 'Eve',
-    presentation: false,
-    assignment: true,
-    ppt: false,
-    report: false,
-    projectSubmission: false,
-    totalMarks: 5,
-    submissionTime: null,
-  },
-    {
-    id: '4',
-    projectName: 'Team Delta',
-    type: 'Team',
-    members: 'Grace, Heidi',
-    presentation: true,
-    assignment: true,
-    ppt: true,
-    report: false,
-    projectSubmission: false,
-    totalMarks: 20,
-    submissionTime: null,
-  },
-    {
-    id: '5',
-    projectName: 'Team Epsilon',
-    type: 'Team',
-    members: 'Ivan, Judy',
-    presentation: true,
-    assignment: true,
-    ppt: true,
-    report: true,
-    projectSubmission: true,
-    totalMarks: 40,
-    submissionTime: new Date('2023-10-28T09:00:00Z'),
-  },
-  {
-    id: '6',
-    projectName: 'Frank',
-    type: 'Individual',
-    members: 'Frank',
-    presentation: true,
-    assignment: false,
-    ppt: true,
-    report: false,
-    projectSubmission: true,
-    totalMarks: 15,
-    submissionTime: new Date('2023-10-27T11:00:00Z'),
-  },
-];
-
 export const markValues = {
   presentation: 10,
   assignment: 5,
-  ppt: 5,
-  report: 15,
-  projectSubmission: 5,
+  ppt: 5, // This is now just for the checkbox, not file existence
+  report: 15, // This is now just for the checkbox, not file existence
 };
+
+export const classes = [
+    { id: 'cse-3a-dbms', name: 'DBMS Project - CSE 3A' },
+    { id: 'cse-5b-web', name: 'Web Tech - CSE 5B' },
+    { id: 'ise-4-python', name: 'Python Mini Project - ISE 4' },
+]
+
+export const allProjectsData: Record<string, ProjectStatus[]> = {
+    'cse-3a-dbms': [
+      {
+        id: '1',
+        projectName: 'Team Alpha',
+        type: 'Team',
+        members: 'Alice, Bob',
+        presentation: true,
+        assignment: true,
+        pptUrl: '/sample.pdf',
+        reportUrl: '/sample.pdf',
+        projectDescription: 'A database management system for a local library, designed to handle book inventory, member records, and lending processes efficiently.',
+        totalMarks: 30,
+        submissionTime: new Date('2023-10-26T10:00:00Z'),
+      },
+      {
+        id: '2',
+        projectName: 'Team Beta',
+        type: 'Team',
+        members: 'Charlie, Diana',
+        presentation: true,
+        assignment: true,
+        pptUrl: '/sample.pdf',
+        reportUrl: '/sample.pdf',
+        projectDescription: 'An online portal for students to track their academic progress, view grades, and receive feedback from teachers.',
+        totalMarks: 40,
+        submissionTime: new Date('2023-10-25T14:30:00Z'),
+      },
+      {
+        id: '3',
+        projectName: 'Eve',
+        type: 'Individual',
+        members: 'Eve',
+        presentation: false,
+        assignment: true,
+        pptUrl: null,
+        reportUrl: null,
+        projectDescription: 'A personal expense tracker application to help users manage their daily spending and budget.',
+        totalMarks: 5,
+        submissionTime: null,
+      },
+      {
+        id: '4',
+        projectName: 'Team Delta',
+        type: 'Team',
+        members: 'Grace, Heidi',
+        presentation: true,
+        assignment: true,
+        pptUrl: null,
+        reportUrl: null,
+        projectDescription: 'A mobile app for local event discovery, allowing users to find and RSVP to events happening in their city.',
+        totalMarks: 20,
+        submissionTime: null,
+      },
+    ],
+    'cse-5b-web': [
+        {
+            id: '5',
+            projectName: 'Web Wizards',
+            type: 'Team',
+            members: 'Frank, George',
+            presentation: true,
+            assignment: true,
+            pptUrl: '/sample.pdf',
+            reportUrl: null,
+            projectDescription: 'A modern e-commerce website for selling handmade crafts, featuring a secure payment gateway and order management system.',
+            totalMarks: 25,
+            submissionTime: new Date('2023-11-15T11:00:00Z'),
+        },
+        {
+            id: '6',
+            projectName: 'Helen',
+            type: 'Individual',
+            members: 'Helen',
+            presentation: false,
+            assignment: false,
+            pptUrl: null,
+            reportUrl: null,
+            projectDescription: 'A portfolio website to showcase personal projects and skills.',
+            totalMarks: 0,
+            submissionTime: null,
+        }
+    ],
+    'ise-4-python': [
+         {
+            id: '7',
+            projectName: 'Python Pros',
+            type: 'Team',
+            members: 'Ivy, Jack',
+            presentation: true,
+            assignment: true,
+            pptUrl: '/sample.pdf',
+            reportUrl: '/sample.pdf',
+            projectDescription: 'A data analysis tool using Python to visualize and interpret large datasets from a CSV file.',
+            totalMarks: 40,
+            submissionTime: new Date('2023-11-20T18:00:00Z'),
+        },
+    ]
+};
+
 
 export const studentDashboardData = {
     teamName: 'Team Beta',

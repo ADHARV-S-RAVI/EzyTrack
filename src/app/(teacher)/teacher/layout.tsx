@@ -40,6 +40,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useState } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { classes } from '@/lib/data';
 
 const navItems = [
   { href: '/teacher/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -50,6 +52,18 @@ const navItems = [
 
 export default function TeacherLayout({ children }: { children: React.ReactNode }) {
   const [teacherName, setTeacherName] = useState('Dr. Jane Smith');
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentClass = searchParams.get('class') || classes[0].id;
+
+  const handleClassChange = (classId: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('class', classId);
+    router.replace(`${pathname}?${params.toString()}`);
+  };
+
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -111,18 +125,18 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
           <div className="flex items-center gap-4">
              <SidebarTrigger className="md:hidden"/>
              <h1 className="font-headline text-xl font-bold tracking-tight">
-               DBMS Project - CSE 3A
+               {classes.find(c => c.id === currentClass)?.name || 'Dashboard'}
              </h1>
           </div>
           <div className="ml-auto flex items-center gap-4">
-            <Select defaultValue="dbms">
+            <Select value={currentClass} onValueChange={handleClassChange}>
               <SelectTrigger className="w-[200px] hidden md:flex">
-                <SelectValue placeholder="Select a subject" />
+                <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="dbms">DBMS Project</SelectItem>
-                <SelectItem value="web">Web Technology</SelectItem>
-                <SelectItem value="python">Python Mini Project</SelectItem>
+                {classes.map(c => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <Button>
