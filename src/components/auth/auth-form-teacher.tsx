@@ -125,13 +125,15 @@ export function AuthFormTeacher() {
         photoURL: `https://picsum.photos/seed/${user.uid}/200/200`,
       };
 
-      setDoc(userDocRef, profileData, { merge: true }).catch(async (serverError) => {
+      await setDoc(userDocRef, profileData).catch((serverError) => {
         const permissionError = new FirestorePermissionError({
           path: userDocRef.path,
           operation: 'create',
           requestResourceData: profileData,
         });
         errorEmitter.emit('permission-error', permissionError);
+        // We throw the error here so the user sees the 'Signup Failed' toast.
+        throw serverError;
       });
 
       toast({
@@ -143,7 +145,10 @@ export function AuthFormTeacher() {
       toast({
         variant: 'destructive',
         title: 'Signup Failed',
-        description: error.message,
+        description:
+          error.name === 'FirestorePermissionError'
+            ? 'Could not save profile due to security rules.'
+            : error.message,
       });
     }
   };

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 
 export default function LoginPage() {
-  redirect('/');
+  // Redirect to student login by default
+  redirect('/login/student');
 }
