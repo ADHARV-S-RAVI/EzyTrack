@@ -8,7 +8,7 @@ export function FirebaseErrorListener() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribe = errorEmitter.on('permission-error', (error) => {
+    const handleError = (error: Error) => {
       console.error('Firestore Permission Error:', error);
       toast({
         variant: 'destructive',
@@ -17,10 +17,12 @@ export function FirebaseErrorListener() {
       });
       // This will also show the Next.js error overlay in development
       throw error;
-    });
+    };
+
+    errorEmitter.on('permission-error', handleError);
 
     return () => {
-      unsubscribe();
+      errorEmitter.removeListener('permission-error', handleError);
     };
   }, [toast]);
 
