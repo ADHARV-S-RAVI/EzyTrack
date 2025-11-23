@@ -175,7 +175,7 @@ const Navigation = ({ activeTab, setActiveTab, userName }: { activeTab: string, 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
-            <div className="flex-shrink-0 flex items-center gap-2 group cursor-pointer" onClick={() => setActiveTab('dashboard')}>
+            <div className="flex-shrink-0 flex items-center gap-2 group cursor-pointer" onClick={() => router.push('/student/dashboard')}>
               <div className="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-200">
                 <span className="text-white font-bold text-lg">X</span>
               </div>

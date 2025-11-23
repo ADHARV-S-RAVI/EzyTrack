@@ -31,6 +31,8 @@ import {
   Sparkles,
   Loader2
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/firebase';
 
 // --- Mock Data & Parsed CSV Data ---
 
@@ -143,7 +145,7 @@ const callGemini = async (prompt: string) => {
   }
 
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
@@ -239,6 +241,17 @@ export default function TeacherDashboard() {
     report: 20,
     project: 40
   });
+
+  const router = useRouter();
+  const auth = useAuth();
+  
+  const handleLogout = () => {
+    if (auth) {
+      auth.signOut();
+      router.push('/');
+    }
+  };
+
 
   // --- Logic & Helpers ---
 
@@ -1051,7 +1064,7 @@ export default function TeacherDashboard() {
     <div className="flex h-screen bg-slate-50 font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-700">
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col hidden md:flex shadow-xl z-20">
-        <div className="p-6 border-b border-slate-100 flex items-center gap-2">
+        <div className="p-6 border-b border-slate-100 flex items-center gap-2" onClick={() => router.push('/teacher/dashboard')} style={{cursor: 'pointer'}}>
           <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-200">
             X
           </div>
@@ -1078,8 +1091,8 @@ export default function TeacherDashboard() {
           <SidebarItem icon={BookOpen} label="Classes" active={activeView === 'classes'} onClick={() => setActiveView('classes')} badge={null} />
           
           <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 px-2 mt-6">System</div>
-          <SidebarItem icon={Settings} label="Settings" onClick={() => {}} badge={null} />
-          <SidebarItem icon={LogOut} label="Logout" onClick={() => {}} badge={null} />
+          <SidebarItem icon={Settings} label="Settings" active={false} onClick={() => {}} badge={null} />
+          <SidebarItem icon={LogOut} label="Logout" active={false} onClick={handleLogout} badge={null} />
         </nav>
 
         <div className="p-4 border-t border-slate-100">
