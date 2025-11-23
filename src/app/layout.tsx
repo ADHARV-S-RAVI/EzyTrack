@@ -5,7 +5,7 @@ import { FirebaseClientProvider } from '@/firebase';
 import { FirebaseErrorListener } from '@/components/firebase-error-listener';
 
 export const metadata: Metadata = {
-  title: 'Ezy Tracker',
+  title: 'ProjX Monitor',
   description:
     'A simple platform for project tracking, submissions, and evaluation for colleges.',
 };
