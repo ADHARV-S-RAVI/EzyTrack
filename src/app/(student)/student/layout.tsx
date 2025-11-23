@@ -44,24 +44,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
         <SidebarHeader>
           <AppLogo />
         </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {navItems.map((item) => (
-              <SidebarMenuItem key={item.label}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={item.href.startsWith('/student/dashboard')}
-                  tooltip={{ children: item.label, side: 'right', align: 'center' }}
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
+        
         <SidebarFooter>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
