@@ -45,9 +45,6 @@ export function Navbar() {
               About
             </Link>
           </nav>
-          <Button asChild>
-            <Link href="/login">Login / Signup</Link>
-          </Button>
         </div>
       </div>
     </header>

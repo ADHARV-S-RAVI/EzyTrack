@@ -11,13 +11,6 @@ export function Hero() {
       <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
         A simple platform for project tracking, submissions, and evaluation for colleges.
       </p>
-      <div className="mt-8 flex gap-4">
-        <Button size="lg" asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
-          <Link href="/login">
-            Get Started <ArrowRight className="ml-2 h-4 w-4" />
-          </Link>
-        </Button>
-      </div>
     </section>
   );
 }
