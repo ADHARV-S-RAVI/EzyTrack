@@ -26,9 +26,12 @@ import { useToast } from '@/hooks/use-toast';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  updateProfile,
 } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -104,7 +107,13 @@ export function AuthFormTeacher() {
       );
       const user = userCredential.user;
 
-      await setDoc(doc(firestore, 'users', user.uid), {
+      await updateProfile(user, {
+        displayName: values.fullName,
+        photoURL: `https://picsum.photos/seed/${user.uid}/200/200`,
+      });
+
+      const userDocRef = doc(firestore, 'users', user.uid);
+      const profileData = {
         uid: user.uid,
         email: values.email,
         displayName: values.fullName,
@@ -113,7 +122,16 @@ export function AuthFormTeacher() {
         department: values.department,
         designation: values.designation,
         phone: values.phone,
-        photoURL: `https://picsum.photos/seed/${user.uid}/200/200`
+        photoURL: `https://picsum.photos/seed/${user.uid}/200/200`,
+      };
+
+      setDoc(userDocRef, profileData, { merge: true }).catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'create',
+          requestResourceData: profileData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
       });
 
       toast({
