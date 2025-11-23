@@ -32,7 +32,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 
 // --- Mock Data & Parsed CSV Data ---
 
@@ -204,6 +204,7 @@ const Modal = ({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' }: { is
 };
 
 export default function TeacherDashboard() {
+  const { user, loading: userLoading } = useUser();
   // --- State ---
   const [activeView, setActiveView] = useState('dashboard'); 
   const [selectedSubject, setSelectedSubject] = useState<{id: string, name: string} | null>(null);
@@ -244,6 +245,12 @@ export default function TeacherDashboard() {
 
   const router = useRouter();
   const auth = useAuth();
+
+  useEffect(() => {
+    if (!userLoading && !user) {
+      router.push('/');
+    }
+  }, [user, userLoading, router]);
   
   const handleLogout = () => {
     if (auth) {
@@ -1059,6 +1066,14 @@ export default function TeacherDashboard() {
           </div>
       </div>
   );
+
+  if (userLoading) {
+    return (
+        <div className="flex items-center justify-center h-screen">
+            <Loader2 className="w-12 h-12 animate-spin text-indigo-600" />
+        </div>
+    )
+  }
 
   return (
     <div className="flex h-screen bg-slate-50 font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-700">

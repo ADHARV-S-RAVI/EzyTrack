@@ -106,18 +106,11 @@ export default function LandingPage() {
   
 
   useEffect(() => {
-    if (user) {
-      // If user is logged in and has a display name, it means profile is likely complete.
-      // We can redirect them. In a real app, we'd check a 'profileComplete' flag in the DB.
-      if (user.displayName) {
-        // Here we can't know if they are student or teacher without DB call
-        // for simplicity, we'll let them choose or handle it via a role claim.
-        // Or, we check our user doc for role.
-        // For now, let's assume they go to a generic dashboard or we handle it later
-      } else if (isModalOpen && modalView === 'auth' && !user.isAnonymous) {
-        // If they just logged in but have no profile, show role selection.
+    // This effect handles the view transition after a user logs in.
+    if (user && !user.isAnonymous && isModalOpen && modalView === 'auth') {
+        // If we have a real user, the modal is open, and we're on the auth screen,
+        // it means they just logged in. So, we switch to the role selection view.
         setModalView('role');
-      }
     }
   }, [user, isModalOpen, modalView]);
 
@@ -141,18 +134,11 @@ export default function LandingPage() {
         if (password !== confirmPassword) {
           throw new Error("Passwords do not match");
         }
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        if (userCredential.user) {
-           setModalView('role');
-        }
+        await createUserWithEmailAndPassword(auth, email, password);
+        // After signup, the useEffect above will trigger to change the modal view to 'role'.
       } else {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        // After login, we need to know where to redirect.
-        // This is complex without knowing the user's role.
-        // For now, let's just show the role selection, or redirect if we can infer it.
-        // Let's assume a redirect for now.
-        router.push('/student/dashboard'); // Or teacher, based on DB role.
-        setIsModalOpen(false);
+        await signInWithEmailAndPassword(auth, email, password);
+        // After login, the useEffect above will trigger to change the modal view to 'role'.
       }
     } catch (err: any) {
       let msg = "Authentication failed.";
@@ -175,7 +161,7 @@ export default function LandingPage() {
       setLoading(true);
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
-      setModalView('role'); // After Google sign-in, ask for role.
+      // The useEffect will handle changing the modal view to 'role'
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -201,7 +187,7 @@ export default function LandingPage() {
       const finalCollege = college === 'Other' ? otherCollege : college;
       const profileData: any = {
         role: role,
-        displayName: fullName,
+        displayName: fullName || user.displayName,
         email: user.email,
         college: finalCollege,
         department,
@@ -213,10 +199,14 @@ export default function LandingPage() {
         profileData.subjects = subjects;
       }
       
-      await updateProfile(user, { displayName: fullName });
+      // Update the user's profile in Firebase Auth (sets displayName)
+      if (fullName && fullName !== user.displayName) {
+        await updateProfile(user, { displayName: fullName });
+      }
 
+      // Save the complete profile to Firestore
       const userDocRef = doc(firestore, 'users', user.uid);
-      await setDoc(userDocRef, profileData).catch(serverError => {
+      await setDoc(userDocRef, profileData, { merge: true }).catch(serverError => {
          const permissionError = new FirestorePermissionError({
             path: userDocRef.path,
             operation: 'create',
@@ -278,7 +268,7 @@ export default function LandingPage() {
           </div>
 
           <div className="hidden md:flex items-center space-x-4">
-            {user ? (
+            {user && !user.isAnonymous ? (
               <div className="flex items-center gap-4">
                  <button onClick={() => router.push('/student/dashboard')} className="text-sm font-medium text-slate-600 hover:text-slate-900">Dashboard</button>
                 <button onClick={handleLogout} className="text-sm font-medium text-red-500 hover:text-red-700">Logout</button>
@@ -306,7 +296,7 @@ export default function LandingPage() {
           <div className="px-4 pt-2 pb-4 space-y-1">
             <a href="#about" className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50">About</a>
             <a href="#reviews" className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50">Reviews</a>
-            {user ? (
+            {user && !user.isAnonymous ? (
                 <button onClick={handleLogout} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-600 hover:bg-red-50">Logout</button>
             ) : (
               <>
@@ -362,7 +352,7 @@ export default function LandingPage() {
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-28 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img src="https://i.ibb.co/v41NTDqB/web-Starter-IMG.jpg" alt="Background" className="w-full h-full object-cover blur-[2px]" />
+          <img src="https://i.ibb.co/v41NTDq/web-Starter-IMG.jpg" alt="Background" className="w-full h-full object-cover blur-[2px]" />
           <div className="absolute inset-0 bg-white/85 backdrop-blur-[1px]"></div>
           <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-blue-50/30"></div>
         </div>
@@ -406,7 +396,7 @@ export default function LandingPage() {
 
             <div className="relative lg:h-[500px] flex items-center justify-center slide-up" style={{ animationDelay: '0.3s' }}>
               <div className="relative w-full max-w-lg bg-white p-2 rounded-2xl shadow-2xl border border-slate-200 transform rotate-2 hover:rotate-0 transition-transform duration-500 z-10 group cursor-pointer">
-                <img src="https://i.ibb.co/v41NTDqB/web-Starter-IMG.jpg" alt="Project Dashboard Interface" className="w-full h-auto rounded-xl border border-slate-100 transition-transform group-hover:scale-[1.02] duration-500" />
+                <img src="https://i.ibb.co/v41NTDq/web-Starter-IMG.jpg" alt="Project Dashboard Interface" className="w-full h-auto rounded-xl border border-slate-100 transition-transform group-hover:scale-[1.02] duration-500" />
                 <div className="absolute -right-6 top-12 bg-white p-3 rounded-xl shadow-lg border border-slate-100 animate-bounce hidden sm:block">
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-green-500"></div>

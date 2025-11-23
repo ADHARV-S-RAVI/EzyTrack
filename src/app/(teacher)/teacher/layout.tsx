@@ -1,9 +1,6 @@
 'use client';
 
-import {
-  FileDown,
-  LogOut,
-} from 'lucide-react';
+import { FileDown, LogOut } from 'lucide-react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 import { AppLogo } from '@/components/app-logo';
@@ -27,7 +24,6 @@ import {
 import { useAuth, useDoc, useFirestore, useUser } from '@/firebase';
 import { classes } from '@/lib/data';
 import { doc } from 'firebase/firestore';
-
 
 export default function TeacherLayout({
   children,
@@ -54,7 +50,7 @@ export default function TeacherLayout({
   const handleLogout = () => {
     if (auth) {
       auth.signOut();
-      router.push('/login');
+      router.push('/');
     }
   };
 
@@ -63,24 +59,24 @@ export default function TeacherLayout({
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-       <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
-          <AppLogo />
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
+        <AppLogo />
         <div className="ml-auto flex items-center gap-4">
-            <Select value={currentClass} onValueChange={handleClassChange}>
-              <SelectTrigger className="w-[200px] hidden md:flex">
-                <SelectValue placeholder="Select a class" />
-              </SelectTrigger>
-              <SelectContent>
-                {classes.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button>
-              <FileDown className="mr-2 h-4 w-4" /> Download Report
-            </Button>
+          <Select value={currentClass} onValueChange={handleClassChange}>
+            <SelectTrigger className="w-[200px] hidden md:flex">
+              <SelectValue placeholder="Select a class" />
+            </SelectTrigger>
+            <SelectContent>
+              {classes.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button>
+            <FileDown className="mr-2 h-4 w-4" /> Download Report
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

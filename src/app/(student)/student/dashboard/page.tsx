@@ -1010,7 +1010,7 @@ export default function StudentDashboardPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/login/student');
+      router.push('/');
     }
     if (user && user.displayName) {
         // A simple way to find the user in our mock DB. 
@@ -1019,8 +1019,10 @@ export default function StudentDashboardPage() {
         if (dbUser) {
             setCurrentUser(dbUser);
         } else {
-             setCurrentUser({name: user.displayName, srn: 'N/A', section: 'N/A'});
+             setCurrentUser({name: user.displayName || 'Student', srn: 'N/A', section: 'N/A'});
         }
+    } else if (user) {
+      setCurrentUser({name: user.email?.split('@')[0] || 'Student', srn: 'N/A', section: 'N/A'});
     }
   }, [user, loading, router]);
 
