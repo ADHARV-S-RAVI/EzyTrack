@@ -167,7 +167,7 @@ export default function LandingPage() {
                   Log In
                 </button>
                 <button
-                  onClick={() => router.push('/login/student')}
+                  onClick={() => router.push('/login')}
                   className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-full transition-all shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40"
                 >
                   Sign Up
@@ -224,7 +224,7 @@ export default function LandingPage() {
                 </button>
                 <button
                   onClick={() => {
-                    router.push('/login/student');
+                    router.push('/login');
                     setMobileMenuOpen(false);
                   }}
                   className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-blue-600 hover:bg-blue-50"
@@ -519,7 +519,7 @@ export default function LandingPage() {
 
       <div className="mt-16 text-center pb-20 bg-slate-50">
         <button
-          onClick={() => router.push('/login/student')}
+          onClick={() => router.push('/login')}
           className="inline-flex items-center justify-center px-8 py-4 text-base font-medium text-white bg-slate-900 rounded-full hover:bg-slate-800 hover:scale-105 transition-all shadow-lg"
         >
           Start Tracking Now
