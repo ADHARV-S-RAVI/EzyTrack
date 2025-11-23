@@ -125,7 +125,7 @@ export function AuthFormTeacher() {
         photoURL: `https://picsum.photos/seed/${user.uid}/200/200`,
       };
 
-      setDoc(userDocRef, profileData, { merge: true }).catch((serverError) => {
+      setDoc(userDocRef, profileData, { merge: true }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
           path: userDocRef.path,
           operation: 'create',

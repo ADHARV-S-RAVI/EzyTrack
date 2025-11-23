@@ -479,18 +479,18 @@ export default function LandingPage() {
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
                 <button
-                  onClick={() => openModal('signup')}
+                  onClick={() => router.push('/login/student')}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-8 py-4 rounded-xl shadow-xl shadow-blue-600/20 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2"
                 >
-                  Get Started
+                  Student Portal
                   <ArrowRight size={18} />
                 </button>
-                <a
-                  href="#about"
+                <button
+                  onClick={() => router.push('/login/teacher')}
                   className="bg-white/80 hover:bg-white text-slate-700 border border-slate-200 font-medium px-8 py-4 rounded-xl transition-all flex items-center justify-center gap-2 backdrop-blur-sm shadow-sm hover:shadow-md"
                 >
-                  Learn More
-                </a>
+                  Teacher Portal
+                </button>
               </div>
 
               <div className="mt-10 flex items-center justify-center lg:justify-start gap-6 text-slate-500 text-sm font-medium">
