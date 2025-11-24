@@ -70,7 +70,7 @@ const STUDENTS_3CSE01 = [
   { srn: '24SUUBECS2383', name: 'VARUN SURYA M' },
   { srn: '24SUUBELCS001', name: 'ABHISHEK N J' },
   { srn: '24SUUBELCS002', name: 'ADARSH B H' },
-  { srn: '24SUUBELCS003', name: 'AKASH GOWDA S' },
+  { srn: '24SUUBELCS003', name 'AKASH GOWDA S' },
   { srn: '24SUUBELCS004', name: 'AKASH H' },
   { srn: '24SUUBELCS005', name: 'AMRUTHA C N' },
   { srn: '24SUUBELCS006', name: 'ARPITHA' },
@@ -970,8 +970,7 @@ export default function TeacherDashboard() {
               className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
             >
               <Send size={16} /> Publish to Class
-            </button>
-          </div>
+            </button>          </div>
         </div>
       </Modal>
     </div>
