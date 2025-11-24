@@ -70,7 +70,7 @@ const STUDENTS_3CSE01 = [
   { srn: '24SUUBECS2383', name: 'VARUN SURYA M' },
   { srn: '24SUUBELCS001', name: 'ABHISHEK N J' },
   { srn: '24SUUBELCS002', name: 'ADARSH B H' },
-  { srn: '24SUUBELCS003', name 'AKASH GOWDA S' },
+  { srn: '24SUUBELCS003', name: 'AKASH GOWDA S' },
   { srn: '24SUUBELCS004', name: 'AKASH H' },
   { srn: '24SUUBELCS005', name: 'AMRUTHA C N' },
   { srn: '24SUUBELCS006', name: 'ARPITHA' },
@@ -1058,7 +1058,7 @@ export default function TeacherDashboard() {
     <div className="flex h-screen bg-slate-50 font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-700">
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col hidden md:flex shadow-xl z-20">
-        <div className="p-6 border-b border-slate-100 flex items-center gap-2" onClick={() => router.push('/teacher/dashboard')} style={{cursor: 'pointer'}}>
+        <div className="p-6 border-b border-slate-100 flex items-center gap-2" onClick={() => router.push('/')} style={{cursor: 'pointer'}}>
           <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-200">
             X
           </div>
