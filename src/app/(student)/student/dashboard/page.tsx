@@ -31,7 +31,6 @@ import {
   Loader2,
   Bot
 } from 'lucide-react';
-import { useUser, useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
 
 // --- GEMINI API SETUP ---
@@ -154,7 +153,6 @@ const INITIAL_MARKS = {
 
 const Navigation = ({ activeTab, setActiveTab, userName }: { activeTab: string, setActiveTab: (tab: string) => void, userName: string }) => {
   const router = useRouter();
-  const auth = useAuth();
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'team', label: 'Team Formation', icon: Users },
@@ -164,10 +162,7 @@ const Navigation = ({ activeTab, setActiveTab, userName }: { activeTab: string, 
   ];
 
   const handleLogout = () => {
-    if (auth) {
-      auth.signOut();
-      router.push('/');
-    }
+    router.push('/');
   };
 
   return (
@@ -990,7 +985,6 @@ const Leaderboard = () => (
 // --- Main App Component ---
 
 export default function StudentDashboardPage() {
-  const { user, loading } = useUser();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedSubject, setSelectedSubject] = useState("Web Technology");
   
@@ -1006,26 +1000,6 @@ export default function StudentDashboardPage() {
     setIsAIRequestOpen(true);
   };
   
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!loading && !user) {
-      router.push('/');
-    }
-    if (user && user.displayName) {
-        // A simple way to find the user in our mock DB. 
-        // In a real app, this would come from a Firestore doc.
-        const dbUser = STUDENT_DATABASE.find(u => u.name === user.displayName);
-        if (dbUser) {
-            setCurrentUser(dbUser);
-        } else {
-             setCurrentUser({name: user.displayName || 'Student', srn: 'N/A', section: 'N/A'});
-        }
-    } else if (user) {
-      setCurrentUser({name: user.email?.split('@')[0] || 'Student', srn: 'N/A', section: 'N/A'});
-    }
-  }, [user, loading, router]);
-
 
   const renderContent = () => {
     switch (activeTab) {
@@ -1074,14 +1048,6 @@ export default function StudentDashboardPage() {
         );
     }
   };
-
-  if (loading || !user) {
-    return (
-        <div className="flex items-center justify-center h-screen">
-            <Loader2 className="w-12 h-12 animate-spin text-indigo-600" />
-        </div>
-    )
-  }
 
   return (
     <div className="min-h-screen bg-gray-50/50 font-sans text-gray-900 selection:bg-indigo-100 selection:text-indigo-900 pb-12">

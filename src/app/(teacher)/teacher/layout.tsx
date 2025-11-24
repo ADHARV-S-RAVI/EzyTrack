@@ -21,9 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAuth, useDoc, useFirestore, useUser } from '@/firebase';
 import { classes } from '@/lib/data';
-import { doc } from 'firebase/firestore';
 
 export default function TeacherLayout({
   children,
@@ -34,12 +32,9 @@ export default function TeacherLayout({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentClass = searchParams.get('class') || classes[0].id;
-  const { user, loading: userLoading } = useUser();
-  const auth = useAuth();
-  const firestore = useFirestore();
-
-  const userProfileRef = user ? doc(firestore, 'users', user.uid) : null;
-  const { data: userProfile, loading: profileLoading } = useDoc(userProfileRef);
+  
+  const teacherName = 'Prof. Anderson';
+  const teacherEmail = 'prof.anderson@example.com';
 
   const handleClassChange = (classId: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -48,14 +43,8 @@ export default function TeacherLayout({
   };
 
   const handleLogout = () => {
-    if (auth) {
-      auth.signOut();
-      router.push('/');
-    }
+    router.push('/');
   };
-
-  const teacherName = userProfile?.displayName || 'Teacher';
-  const teacherEmail = user?.email || '';
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -85,7 +74,7 @@ export default function TeacherLayout({
               >
                 <Avatar className="h-8 w-8">
                   <AvatarImage
-                    src={userProfile?.photoURL}
+                    src="https://i.pravatar.cc/150?u=teacher"
                     alt={teacherName}
                   />
                   <AvatarFallback>

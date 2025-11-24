@@ -7,18 +7,8 @@ import {
   Phone, MapPin, Twitter, Github, Linkedin, Heart,
   Quote, Star, ChevronRight, Mail, Loader2, UserPlus, ArrowLeft
 } from 'lucide-react';
-import { useUser, useAuth, useFirestore } from '@/firebase';
-import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
-  GoogleAuthProvider,
-  signInWithPopup
-} from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+
 
 // --- Custom Hooks ---
 
@@ -78,43 +68,11 @@ const NumberCounter = ({ target, suffix = '+' }: { target: number, suffix?: stri
 
 // --- Main Application Component ---
 export default function LandingPage() {
-  const { user, loading: userLoading } = useUser();
-  const auth = useAuth();
-  const firestore = useFirestore();
   const router = useRouter();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalView, setModalView] = useState('auth'); // auth, role, student, teacher
-  const [authMode, setAuthMode] = useState('login'); // login, signup
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  // Auth Form State
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState(''); // Added for signup clarity
-
-  // Profile Form State
-  const [fullName, setFullName] = useState('');
-  const [college, setCollege] = useState('');
-  const [otherCollege, setOtherCollege] = useState('');
-  const [department, setDepartment] = useState('CSE');
-  const [subjects, setSubjects] = useState<string[]>([]);
-  const [subjectInput, setSubjectInput] = useState('');
   
-
-  useEffect(() => {
-    // This effect handles the view transition after a user logs in.
-    if (user && !user.isAnonymous && isModalOpen && modalView === 'auth') {
-        // If we have a real user, the modal is open, and we're on the auth screen,
-        // it means they just logged in. So, we switch to the role selection view.
-        setModalView('role');
-    }
-  }, [user, isModalOpen, modalView]);
-
-
   // --- Scroll Effect ---
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -122,133 +80,6 @@ export default function LandingPage() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // --- Handlers ---
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!auth) return;
-    setLoading(true);
-    setError('');
-
-    try {
-      if (authMode === 'signup') {
-        if (password !== confirmPassword) {
-          throw new Error("Passwords do not match");
-        }
-        await createUserWithEmailAndPassword(auth, email, password);
-        // After signup, the useEffect above will trigger to change the modal view to 'role'.
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-        // After login, the useEffect above will trigger to change the modal view to 'role'.
-      }
-    } catch (err: any) {
-      let msg = "Authentication failed.";
-      if (err.message === "Passwords do not match") msg = "Passwords do not match.";
-      else if (err.code === 'auth/invalid-credential') msg = "Invalid email or password.";
-      else if (err.code === 'auth/email-already-in-use') msg = "Email already in use. Please log in.";
-      else if (err.code === 'auth/weak-password') msg = "Password should be at least 6 characters.";
-      else if (err.code === 'auth/user-not-found') msg = "No account found with this email.";
-      else if (err.code === 'auth/wrong-password') msg = "Incorrect password.";
-      else msg = err.message;
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    if (!auth) return;
-    try {
-      setLoading(true);
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-      // The useEffect will handle changing the modal view to 'role'
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    if (!auth) return;
-    await auth.signOut();
-    setModalView('auth');
-    setIsModalOpen(false);
-    setEmail('');
-    setPassword('');
-    setConfirmPassword('');
-  };
-  
-  const submitProfile = async (role: 'student' | 'teacher') => {
-    if (!user || !firestore) return;
-    setLoading(true);
-
-    try {
-      const finalCollege = college === 'Other' ? otherCollege : college;
-      const profileData: any = {
-        role: role,
-        displayName: fullName || user.displayName,
-        email: user.email,
-        college: finalCollege,
-        department,
-        uid: user.uid,
-        photoURL: user.photoURL || `https://picsum.photos/seed/${user.uid}/200/200`
-      };
-
-      if (role === 'teacher') {
-        profileData.subjects = subjects;
-      }
-      
-      // Update the user's profile in Firebase Auth (sets displayName)
-      if (fullName && fullName !== user.displayName) {
-        await updateProfile(user, { displayName: fullName });
-      }
-
-      // Save the complete profile to Firestore
-      const userDocRef = doc(firestore, 'users', user.uid);
-      await setDoc(userDocRef, profileData, { merge: true }).catch(serverError => {
-         const permissionError = new FirestorePermissionError({
-            path: userDocRef.path,
-            operation: 'create',
-            requestResourceData: profileData
-         });
-         errorEmitter.emit('permission-error', permissionError);
-         throw serverError;
-      });
-      
-      setIsModalOpen(false);
-      // Redirect to appropriate dashboard
-      router.push(role === 'student' ? '/student/dashboard' : '/teacher/dashboard');
-      
-    } catch (err) {
-      console.error(err);
-      setError("Failed to save profile. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAddSubject = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const val = subjectInput.trim();
-      if (val && !subjects.includes(val)) {
-        setSubjects([...subjects, val]);
-        setSubjectInput('');
-      }
-    }
-  };
-
-  const removeSubject = (sub: string) => {
-    setSubjects(subjects.filter(s => s !== sub));
-  };
-
-  const openModal = (mode = 'login') => {
-    setError('');
-    setAuthMode(mode);
-    setModalView('auth');
-    setIsModalOpen(true);
-  };
   
   const Nav = () => (
     <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white/90 backdrop-blur-md shadow-md border-b border-slate-200' : 'bg-transparent'}`}>
@@ -268,19 +99,12 @@ export default function LandingPage() {
           </div>
 
           <div className="hidden md:flex items-center space-x-4">
-            {user && !user.isAnonymous ? (
-              <div className="flex items-center gap-4">
-                 <button onClick={() => router.push('/student/dashboard')} className="text-sm font-medium text-slate-600 hover:text-slate-900">Dashboard</button>
-                <button onClick={handleLogout} className="text-sm font-medium text-red-500 hover:text-red-700">Logout</button>
-              </div>
-            ) : (
               <>
-                <button onClick={() => openModal('login')} className="text-sm font-medium text-slate-600 hover:text-slate-900">Log In</button>
-                <button onClick={() => openModal('signup')} className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-full transition-all shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40">
-                  Sign Up
+                <button onClick={() => router.push('/student/dashboard')} className="text-sm font-medium text-slate-600 hover:text-slate-900">Student</button>
+                <button onClick={() => router.push('/teacher/dashboard')} className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-full transition-all shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40">
+                  Teacher
                 </button>
               </>
-            )}
           </div>
 
           <div className="md:hidden flex items-center">
@@ -296,14 +120,8 @@ export default function LandingPage() {
           <div className="px-4 pt-2 pb-4 space-y-1">
             <a href="#about" className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50">About</a>
             <a href="#reviews" className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50">Reviews</a>
-            {user && !user.isAnonymous ? (
-                <button onClick={handleLogout} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-600 hover:bg-red-50">Logout</button>
-            ) : (
-              <>
-                <button onClick={() => { openModal('login'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50">Log In</button>
-                <button onClick={() => { openModal('signup'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-blue-600 hover:bg-blue-50">Sign Up</button>
-              </>
-            )}
+            <button onClick={() => { router.push('/student/dashboard'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50">Student</button>
+            <button onClick={() => { router.push('/teacher/dashboard'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-blue-600 hover:bg-blue-50">Teacher</button>
           </div>
         </div>
       )}
@@ -375,8 +193,8 @@ export default function LandingPage() {
                 Streamline the academic workflow. Students submit effortlessly, teachers track progress instantly. The bridge between assignment and evaluation.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <button onClick={() => openModal('signup')} className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-8 py-4 rounded-xl shadow-xl shadow-blue-600/20 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2">
-                  Get Started
+                <button onClick={() => router.push('/student/dashboard')} className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-8 py-4 rounded-xl shadow-xl shadow-blue-600/20 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2">
+                  Go to Student Dashboard
                   <ArrowRight size={18} />
                 </button>
                 <a href="#about" className="bg-white/80 hover:bg-white text-slate-700 border border-slate-200 font-medium px-8 py-4 rounded-xl transition-all flex items-center justify-center gap-2 backdrop-blur-sm shadow-sm hover:shadow-md">
@@ -495,7 +313,7 @@ export default function LandingPage() {
       </section>
 
       <div className="mt-16 text-center pb-20 bg-slate-50">
-        <button onClick={() => openModal('signup')} className="inline-flex items-center justify-center px-8 py-4 text-base font-medium text-white bg-slate-900 rounded-full hover:bg-slate-800 hover:scale-105 transition-all shadow-lg">
+        <button onClick={() => router.push('/student/dashboard')} className="inline-flex items-center justify-center px-8 py-4 text-base font-medium text-white bg-slate-900 rounded-full hover:bg-slate-800 hover:scale-105 transition-all shadow-lg">
           Start Tracking Now
         </button>
       </div>
@@ -530,297 +348,6 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
-      
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-[100]" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={() => setIsModalOpen(false)}></div>
-          <div className="fixed inset-0 z-10 overflow-y-auto">
-            <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-              <div className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg flex flex-col max-h-[90vh]">
-                
-                <button onClick={() => setIsModalOpen(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors bg-slate-100 hover:bg-slate-200 rounded-full p-1 z-10">
-                  <X size={20} />
-                </button>
-
-                <div className="px-6 pt-8 pb-6 overflow-y-auto custom-scrollbar">
-                  
-                  {modalView === 'auth' && (
-                    <div>
-                      <div className="flex items-center bg-slate-100 p-1 rounded-xl mb-6 relative">
-                         <button 
-                           onClick={() => { setAuthMode('login'); setError(''); }} 
-                           className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${authMode === 'login' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                         >
-                           Log In
-                         </button>
-                         <button 
-                           onClick={() => { setAuthMode('signup'); setError(''); }} 
-                           className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${authMode === 'signup' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                         >
-                           Sign Up
-                         </button>
-                      </div>
-
-                      <div className="text-center mb-6">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 mb-4">
-                          {authMode === 'login' ? <Lock className="text-blue-600" /> : <UserPlus className="text-blue-600" />}
-                        </div>
-                        <h3 className="text-2xl font-bold leading-6 text-slate-900 mb-2">
-                          {authMode === 'login' ? 'Welcome Back' : 'Create Account'}
-                        </h3>
-                        <p className="text-sm text-slate-500">
-                          {authMode === 'login' ? 'Sign in to access your dashboard' : 'Join ProjX Monitor today'}
-                        </p>
-                      </div>
-
-                      <div className="space-y-4">
-                        <button onClick={handleGoogleLogin} className="w-full flex items-center justify-center gap-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2.5 rounded-xl transition-all shadow-sm">
-                          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-5 h-5" alt="Google" />
-                          Sign in with Google
-                        </button>
-
-                        <div className="relative flex py-1 items-center">
-                          <div className="flex-grow border-t border-slate-200"></div>
-                          <span className="flex-shrink-0 mx-4 text-slate-400 text-xs uppercase font-medium">Or</span>
-                          <div className="flex-grow border-t border-slate-200"></div>
-                        </div>
-
-                        <form onSubmit={handleAuth} className="space-y-4">
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
-                            <input 
-                              type="email" 
-                              required 
-                              placeholder="name@college.edu" 
-                              value={email}
-                              onChange={(e) => setEmail(e.target.value)}
-                              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm" 
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-                            <input 
-                              type="password" 
-                              required 
-                              placeholder="••••••••" 
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm" 
-                            />
-                          </div>
-
-                          {authMode === 'signup' && (
-                            <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                              <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm Password</label>
-                              <input 
-                                type="password" 
-                                required 
-                                placeholder="••••••••" 
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm" 
-                              />
-                            </div>
-                          )}
-                          
-                          {error && <div className="text-red-500 text-xs text-center bg-red-50 p-2 rounded border border-red-100">{error}</div>}
-
-                          <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition-colors shadow-lg shadow-blue-600/20 flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed">
-                            {loading ? <Loader2 className="animate-spin" /> : (
-                              <>
-                                {authMode === 'login' ? 'Log In' : 'Sign Up'}
-                                <ArrowRight className="ml-2" size={16} />
-                              </>
-                            )}
-                          </button>
-                        </form>
-
-                        <div className="text-center mt-4">
-                          <p className="text-sm text-slate-600">
-                            {authMode === 'login' ? "Don't have an account?" : "Already have an account?"}
-                            <button 
-                              onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setError(''); }} 
-                              className="text-blue-600 font-semibold hover:underline ml-1"
-                            >
-                              {authMode === 'login' ? 'Sign Up' : 'Log In'}
-                            </button>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {modalView === 'role' && (
-                    <div>
-                      <div className="text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 mb-4">
-                          <UserCircle className="text-blue-600" size={32} />
-                        </div>
-                        <h3 className="text-2xl font-bold leading-6 text-slate-900 mb-2">Select Your Role</h3>
-                        <p className="text-sm text-slate-500 mb-8">How will you be using ProjX Monitor?</p>
-
-                        <div className="grid gap-4">
-                          <button onClick={() => setModalView('student')} className="group relative flex items-center p-4 rounded-xl border-2 border-slate-100 hover:border-blue-500 hover:bg-blue-50 transition-all text-left">
-                            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                              <GraduationCap size={24} />
-                            </div>
-                            <div className="ml-4">
-                              <p className="font-bold text-slate-900">Continue as Student</p>
-                              <p className="text-xs text-slate-500 mt-0.5">Submit projects & view grades</p>
-                            </div>
-                            <div className="ml-auto text-slate-300 group-hover:text-blue-600">
-                              <ChevronRight size={24} />
-                            </div>
-                          </button>
-
-                          <button onClick={() => setModalView('teacher')} className="group relative flex items-center p-4 rounded-xl border-2 border-slate-100 hover:border-indigo-500 hover:bg-indigo-50 transition-all text-left">
-                            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-                              <Presentation size={24} />
-                            </div>
-                            <div className="ml-4">
-                              <p className="font-bold text-slate-900">Continue as Teacher</p>
-                              <p className="text-xs text-slate-500 mt-0.5">Manage cohorts & evaluate</p>
-                            </div>
-                            <div className="ml-auto text-slate-300 group-hover:text-indigo-600">
-                              <ChevronRight size={24} />
-                            </div>
-                          </button>
-                        </div>
-                      </div>
-                      <div className="bg-slate-50 -mx-6 -mb-6 mt-6 px-6 py-3 border-t border-slate-100 text-center">
-                        <button onClick={handleLogout} className="text-xs text-red-500 hover:underline">Sign Out</button>
-                      </div>
-                    </div>
-                  )}
-
-                  {(modalView === 'student' || modalView === 'teacher') && (
-                    <div>
-                      <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
-                        <button onClick={() => setModalView('role')} className="text-slate-400 hover:text-blue-600"><ArrowLeft size={20} /></button>
-                        <h3 className="text-xl font-bold text-slate-900">Complete {modalView === 'student' ? 'Student' : 'Teacher'} Profile</h3>
-                      </div>
-                      
-                      <form onSubmit={(e) => { e.preventDefault(); submitProfile(modalView as 'student' | 'teacher'); }} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="col-span-2">
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-                            <input 
-                              type="text" 
-                              required
-                              placeholder="Enter your full name" 
-                              value={fullName}
-                              onChange={(e) => setFullName(e.target.value)}
-                              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm" 
-                            />
-                          </div>
-                          
-                          <div className="col-span-2">
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">College Name</label>
-                            <select 
-                              value={college}
-                              onChange={(e) => setCollege(e.target.value)}
-                              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm bg-white"
-                            >
-                              <option value="">Select College</option>
-                              <option value="Sapthagiri NPS University">Sapthagiri NPS University</option>
-                              <option value="RV University">RV University</option>
-                              <option value="PES University">PES University</option>
-                              <option value="Reva University">Reva University</option>
-                              <option value="Christ University">Christ University</option>
-                              <option value="Other">Other (Type Manually)</option>
-                            </select>
-                          </div>
-                          
-                          {college === 'Other' && (
-                            <div className="col-span-2">
-                              <label className="block text-xs font-semibold text-slate-700 mb-1">Enter College Name</label>
-                              <input 
-                                type="text" 
-                                value={otherCollege}
-                                onChange={(e) => setOtherCollege(e.target.value)}
-                                placeholder="Type your college name..." 
-                                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm" 
-                              />
-                            </div>
-                          )}
-
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">Department</label>
-                            <select 
-                              value={department}
-                              onChange={(e) => setDepartment(e.target.value)}
-                              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm bg-white"
-                            >
-                              {['CSE', 'ECE', 'AIML', 'ISE', 'EEE', 'Mech', 'Civil'].map(d => <option key={d} value={d}>{d}</option>)}
-                            </select>
-                          </div>
-
-                          {modalView === 'student' ? (
-                            <>
-                              <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Semester</label>
-                                <select className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm bg-white">
-                                  {[...Array(8)].map((_, i) => <option key={i}>{i+1}th Sem</option>)}
-                                </select>
-                              </div>
-                              <div className="col-span-2">
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">SRN / Roll No</label>
-                                <input type="text" placeholder="e.g. R21EF001" className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm" />
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Designation</label>
-                                <select className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm bg-white">
-                                  <option>Assistant Professor</option>
-                                  <option>Associate Professor</option>
-                                  <option>Professor</option>
-                                  <option>HOD</option>
-                                </select>
-                              </div>
-                              <div className="col-span-2">
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Subjects Taught</label>
-                                <div className="border border-slate-300 rounded-lg p-2 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 bg-white transition-all">
-                                  <div className="flex flex-wrap gap-2 mb-1">
-                                    {subjects.map(s => (
-                                      <span key={s} className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
-                                        {s}
-                                        <button type="button" onClick={() => removeSubject(s)} className="hover:text-indigo-900"><X size={12} /></button>
-                                      </span>
-                                    ))}
-                                  </div>
-                                  <input 
-                                    type="text" 
-                                    value={subjectInput}
-                                    onChange={(e) => setSubjectInput(e.target.value)}
-                                    onKeyDown={handleAddSubject}
-                                    placeholder="Type subject & hit Enter..." 
-                                    className="w-full outline-none text-sm bg-transparent" 
-                                  />
-                                </div>
-                                <p className="text-[10px] text-slate-400 mt-1">Press Enter to add multiple subjects.</p>
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        {error && <div className="text-red-500 text-xs text-center">{error}</div>}
-
-                        <button type="submit" disabled={loading} className={`w-full mt-6 text-white font-bold py-3 rounded-xl transition-colors shadow-lg flex items-center justify-center ${modalView === 'student' ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20' : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20'}`}>
-                          {loading ? <Loader2 className="animate-spin" /> : 'Save and Continue'}
-                        </button>
-                      </form>
-                    </div>
-                  )}
-
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
